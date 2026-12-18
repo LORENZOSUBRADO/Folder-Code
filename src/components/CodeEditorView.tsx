@@ -5,6 +5,7 @@ import {
   Download,
   FilePlus2,
   Globe,
+  Lock,
   Moon,
   Save,
   Search,
@@ -364,10 +365,17 @@ export function CodeEditorView({
             ))}
           </select>
 
-          {isDirty && (
-            <span className="text-xs font-medium text-amber-700 whitespace-nowrap">
-              Unsaved changes
+          {activeFile.isLocked ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 whitespace-nowrap">
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Locked (Read-Only)</span>
             </span>
+          ) : (
+            isDirty && (
+              <span className="text-xs font-medium text-amber-700 whitespace-nowrap">
+                Unsaved changes
+              </span>
+            )
           )}
         </div>
 
@@ -436,11 +444,15 @@ export function CodeEditorView({
           <button
             type="button"
             onClick={() => void handleSave()}
-            disabled={!isDirty || saving}
+            disabled={Boolean(activeFile.isLocked) || !isDirty || saving}
             className="min-h-[36px] px-4 py-1.5 rounded-full bg-sky-600 text-white text-xs font-medium hover:bg-sky-700 disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1.5 transition-colors"
           >
-            <Save className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{saving ? 'Saving...' : 'Save'}</span>
+            {activeFile.isLocked ? (
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{activeFile.isLocked ? 'Locked' : saving ? 'Saving...' : 'Save'}</span>
           </button>
         </div>
       </div>
@@ -542,9 +554,16 @@ export function CodeEditorView({
             <textarea
               ref={textareaRef}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              readOnly={Boolean(activeFile.isLocked)}
+              onChange={(e) => {
+                if (activeFile.isLocked) return;
+                setDraft(e.target.value);
+              }}
               onScroll={syncScroll}
-              onKeyDown={handleKeyDown}
+              onKeyDown={(e) => {
+                if (activeFile.isLocked) return;
+                handleKeyDown(e);
+              }}
               spellCheck={false}
               autoCapitalize="off"
               autoComplete="off"

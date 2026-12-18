@@ -21,6 +21,7 @@ export interface ProjectRecord {
   rootFolderId: string;
   createdAt: number;
   updatedAt: number;
+  isLocked?: boolean;
 }
 
 export interface FolderRecord {
@@ -33,6 +34,7 @@ export interface FolderRecord {
   isTrashed: boolean;
   trashedAt: number | null;
   deviceSystem?: string;
+  isLocked?: boolean;
 }
 
 export interface FileRecord {
@@ -53,6 +55,7 @@ export interface FileRecord {
   updatedAt: number;
   lastOpenedAt: number | null;
   deviceSystem?: string;
+  isLocked?: boolean;
 }
 
 export interface AppSettings {

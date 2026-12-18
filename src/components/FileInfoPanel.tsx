@@ -5,6 +5,7 @@ import {
   Eye,
   Globe,
   Info,
+  Lock,
   Pencil,
   RotateCcw,
   Share2,
@@ -137,6 +138,15 @@ export function FileInfoPanel({
             </dt>
             <dd className="text-slate-900 font-medium mt-0.5">{language}</dd>
           </div>
+          {file.isLocked && (
+            <div>
+              <dt className="text-slate-500">Protection</dt>
+              <dd className="text-sky-700 font-medium mt-0.5 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Locked · Undeletable</span>
+              </dd>
+            </div>
+          )}
         </dl>
 
         {/* Actions */}
@@ -150,7 +160,7 @@ export function FileInfoPanel({
                   className="w-full min-h-[40px] px-3 py-2 rounded-full bg-sky-600 text-white text-xs font-medium hover:bg-sky-700 transition-colors flex items-center justify-center gap-2"
                 >
                   <Code2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Open in Code Studio</span>
+                  <span>{file.isLocked ? 'View in Code Studio' : 'Open in Code Studio'}</span>
                 </button>
               ) : (
                 <button
@@ -223,21 +233,29 @@ export function FileInfoPanel({
                 <button
                   type="button"
                   onClick={() => onRename(file)}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-sky-50 flex items-center justify-center gap-1.5"
+                  disabled={Boolean(file.isLocked)}
+                  className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-sky-50 disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Rename</span>
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onDelete(file)}
-                className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50 flex items-center justify-center gap-1.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Delete</span>
-              </button>
+              {file.isLocked ? (
+                <div className="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-sky-100 bg-[#F4F9FF] text-sky-800 text-xs font-medium flex items-center justify-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Locked &amp; Undeletable</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onDelete(file)}
+                  className="w-full min-h-[38px] px-2.5 py-1.5 rounded-xl border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50 flex items-center justify-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Delete</span>
+                </button>
+              )}
             </>
           ) : (
             <div className="space-y-2">

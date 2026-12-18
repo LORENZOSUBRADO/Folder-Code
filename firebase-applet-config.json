@@ -3,6 +3,7 @@
   "appId": "1:453567697197:web:d7b0acfe12af6f78c8c3a4",
   "apiKey": "AIzaSyDokqtuKdmBDYPz90Qa2gdDwAqrly2C_tc",
   "authDomain": "smurfy-dock-jm2sj.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-mysite-55c2d0a4-279d-4bae-9ec8-f13dbd9d036d",
   "storageBucket": "smurfy-dock-jm2sj.firebasestorage.app",
   "messagingSenderId": "453567697197",
   "measurementId": "",

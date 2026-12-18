@@ -8,6 +8,7 @@ import {
   Info,
   LayoutGrid,
   List,
+  Lock,
   Menu,
   Plus,
   Search,
@@ -540,6 +541,10 @@ export function App() {
       };
 
       if (existing) {
+        if (existing.isLocked) {
+          pushToast('error', `"${file.name}" is locked and cannot be overwritten.`);
+          continue;
+        }
         await new Promise<void>((resolve) => {
           setConfirmState({
             title: 'File already exists',
@@ -611,6 +616,10 @@ export function App() {
   };
 
   const handleSaveEditorContent = async (file: FileRecord, newContent: string) => {
+    if (file.isLocked) {
+      pushToast('error', `"${file.name}" is locked and read-only.`);
+      return;
+    }
     const now = Date.now();
     const updated: FileRecord = {
       ...file,
@@ -640,6 +649,10 @@ export function App() {
 
   const handleRenameConfirm = async (newName: string) => {
     if (!renameTarget) return;
+    if (renameTarget.item.isLocked) {
+      pushToast('error', `"${renameTarget.item.name}" is locked and cannot be renamed.`);
+      return;
+    }
     if (renameTarget.kind === 'file') {
       const target = renameTarget.item;
       const dup = activeFiles.find(
@@ -740,6 +753,10 @@ export function App() {
       : null;
 
     if (mode === 'move') {
+      if (file.isLocked) {
+        pushToast('error', `"${file.name}" is locked and cannot be moved.`);
+        return;
+      }
       const dup = activeFiles.find(
         (f) =>
           f.id !== file.id &&
@@ -787,6 +804,7 @@ export function App() {
         updatedAt: now,
         lastOpenedAt: null,
         deviceSystem: deviceLabel,
+        isLocked: false,
       };
       await saveFile(copied);
       setFiles((prev) => [copied, ...prev]);
@@ -795,6 +813,10 @@ export function App() {
   };
 
   const requestDeleteFile = (file: FileRecord) => {
+    if (file.isLocked) {
+      pushToast('error', `"${file.name}" is locked and undeletable.`);
+      return;
+    }
     if (file.isTrashed) {
       setConfirmState({
         title: 'Delete file permanently?',
@@ -844,6 +866,15 @@ export function App() {
     };
 
     const folderIds = collectDescendants(folder.id);
+    const hasLockedDescendant =
+      Boolean(folder.isLocked) ||
+      folders.some((f) => folderIds.has(f.id) && Boolean(f.isLocked)) ||
+      files.some((f) => f.folderId && folderIds.has(f.folderId) && Boolean(f.isLocked));
+
+    if (hasLockedDescendant) {
+      pushToast('error', `"${folder.name}" is locked and undeletable.`);
+      return;
+    }
 
     if (folder.isTrashed) {
       setConfirmState({
@@ -936,6 +967,14 @@ export function App() {
   };
 
   const handleDeleteProject = (project: ProjectRecord) => {
+    const hasLocked =
+      Boolean(project.isLocked) ||
+      folders.some((f) => f.projectId === project.id && Boolean(f.isLocked)) ||
+      files.some((f) => f.projectId === project.id && Boolean(f.isLocked));
+    if (hasLocked) {
+      pushToast('error', `"${project.name}" is locked and undeletable.`);
+      return;
+    }
     setConfirmState({
       title: 'Delete project?',
       message: `Delete "${project.name}"? Its folder and files will be moved to Trash.`,
@@ -1328,6 +1367,9 @@ export function App() {
                           <div className="flex items-center gap-2.5">
                             <FolderKanban className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
                             <h3 className="text-sm font-medium text-slate-900 truncate">{proj.name}</h3>
+                            {proj.isLocked && (
+                              <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-label="Locked" />
+                            )}
                           </div>
                           <p className="text-xs text-slate-500 mt-1 truncate">
                             {projFiles.length} {projFiles.length === 1 ? 'file' : 'files'} · {formatDate(proj.updatedAt)}
@@ -1487,14 +1529,24 @@ export function App() {
                                 {project.name}
                               </h2>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteProject(project)}
-                              aria-label={`Delete project ${project.name}`}
-                              className="p-1.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
+                            {project.isLocked ? (
+                              <span
+                                title="Locked & Undeletable"
+                                aria-label="Locked and undeletable"
+                                className="p-1.5 rounded-full text-sky-600 bg-sky-50 shrink-0"
+                              >
+                                <Lock className="w-4 h-4" aria-hidden="true" />
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProject(project)}
+                                aria-label={`Delete project ${project.name}`}
+                                className="p-1.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            )}
                           </div>
 
                           <p className="text-xs text-slate-600 mt-2">

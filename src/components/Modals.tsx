@@ -12,6 +12,7 @@ import {
   FolderInput,
   Globe,
   Info,
+  Lock,
   Pencil,
   RotateCcw,
   Share2,
@@ -176,23 +177,31 @@ export function ContextMenuPopover({
               onRenameFolder(target.folder);
               onClose();
             }}
-            className={btnClass}
+            disabled={Boolean(target.folder.isLocked)}
+            className={`${btnClass} disabled:opacity-45 disabled:cursor-not-allowed`}
           >
             <Pencil className="w-4 h-4 text-slate-500" aria-hidden="true" />
             <span>Rename</span>
           </button>
           <div className="my-1 border-t border-slate-100" />
-          <button
-            type="button"
-            onClick={() => {
-              onDeleteFolder(target.folder);
-              onClose();
-            }}
-            className={dangerBtnClass}
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-            <span>Delete</span>
-          </button>
+          {target.folder.isLocked ? (
+            <div className="px-3.5 py-2 text-xs font-medium text-sky-700 flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Locked &amp; Undeletable</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onDeleteFolder(target.folder);
+                onClose();
+              }}
+              className={dangerBtnClass}
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          )}
         </>
       )
     ) : target.file.isTrashed ? (
@@ -243,7 +252,7 @@ export function ContextMenuPopover({
             className={btnClass}
           >
             <Code2 className="w-4 h-4 text-sky-600" aria-hidden="true" />
-            <span>Open in Code Studio</span>
+            <span>{target.file.isLocked ? 'View in Code Studio' : 'Open in Code Studio'}</span>
           </button>
         )}
         {isHtml && (
@@ -336,23 +345,31 @@ export function ContextMenuPopover({
             onRenameFile(target.file);
             onClose();
           }}
-          className={btnClass}
+          disabled={Boolean(target.file.isLocked)}
+          className={`${btnClass} disabled:opacity-45 disabled:cursor-not-allowed`}
         >
           <Pencil className="w-4 h-4 text-slate-500" aria-hidden="true" />
           <span>Rename</span>
         </button>
         <div className="my-1 border-t border-slate-100" />
-        <button
-          type="button"
-          onClick={() => {
-            onDeleteFile(target.file);
-            onClose();
-          }}
-          className={dangerBtnClass}
-        >
-          <Trash2 className="w-4 h-4" aria-hidden="true" />
-          <span>Delete</span>
-        </button>
+        {target.file.isLocked ? (
+          <div className="px-3.5 py-2 text-xs font-medium text-sky-700 flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Locked &amp; Undeletable</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              onDeleteFile(target.file);
+              onClose();
+            }}
+            className={dangerBtnClass}
+          >
+            <Trash2 className="w-4 h-4" aria-hidden="true" />
+            <span>Delete</span>
+          </button>
+        )}
       </>
     );
 
@@ -523,11 +540,19 @@ export function PropertiesModal({
               {formatDate(isFile ? target.file.updatedAt : target.folder.updatedAt)}
             </dd>
           </div>
-          <div className="flex justify-between gap-4 py-1">
+          <div className="flex justify-between gap-4 py-1 border-b border-slate-50">
             <dt className="text-slate-500">Device System</dt>
             <dd className="text-slate-900 text-right">
               {(isFile ? target.file.deviceSystem : target.folder.deviceSystem) ||
                 `${device.osName} · ${device.formFactor}`}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 py-1">
+            <dt className="text-slate-500">Protection</dt>
+            <dd className={`text-right font-medium ${(isFile ? target.file.isLocked : target.folder.isLocked) ? 'text-sky-700' : 'text-slate-900'}`}>
+              {(isFile ? target.file.isLocked : target.folder.isLocked)
+                ? 'Locked · Undeletable'
+                : 'Standard'}
             </dd>
           </div>
         </dl>
@@ -728,7 +753,7 @@ export function TransferModal({
   useEffect(() => {
     if (file) {
       setTargetId(file.folderId || '');
-      setActionMode('move');
+      setActionMode(file.isLocked ? 'copy' : 'move');
     }
   }, [file]);
 
@@ -773,8 +798,9 @@ export function TransferModal({
           <div className="grid grid-cols-2 gap-2 p-1 rounded-full bg-[#F4F9FF] border border-sky-100">
             <button
               type="button"
+              disabled={Boolean(file.isLocked)}
               onClick={() => setActionMode('move')}
-              className={`min-h-[36px] rounded-full text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+              className={`min-h-[36px] rounded-full text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 actionMode === 'move' ? 'bg-sky-600 text-white' : 'text-slate-700 hover:text-slate-900'
               }`}
             >
@@ -792,6 +818,13 @@ export function TransferModal({
               <span>Duplicate</span>
             </button>
           </div>
+
+          {file.isLocked && (
+            <p className="text-[11px] text-sky-700 bg-[#F4F9FF] border border-sky-100 rounded-xl px-3 py-2 flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Locked file: you can duplicate it or export to Google Drive, but the original stays in place.</span>
+            </p>
+          )}
 
           <div>
             <label htmlFor="transfer-dest-folder" className="block text-xs font-medium text-slate-700 mb-1.5">

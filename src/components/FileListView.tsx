@@ -1,4 +1,4 @@
-import { Folder, MoreVertical, Star } from 'lucide-react';
+import { Folder, Lock, MoreVertical, Star } from 'lucide-react';
 import { PointerEvent, useRef } from 'react';
 import { ContextMenuTarget, FileRecord, FolderRecord, ViewMode } from '../types';
 import { detectLanguage, formatBytes, formatDate } from '../utils/fileUtils';
@@ -117,6 +117,9 @@ export function FileListView({
                     >
                       <Folder className="w-5 h-5 text-sky-600 fill-sky-500/20 shrink-0" aria-hidden="true" />
                       <span className="text-sm font-medium text-slate-900 truncate">{folder.name}</span>
+                      {folder.isLocked && (
+                        <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-label="Locked" />
+                      )}
                     </button>
                     <button
                       type="button"
@@ -178,7 +181,12 @@ export function FileListView({
                         <FileIcon fileName={file.name} mimeType={file.mimeType} className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">{file.name}</p>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="text-sm font-medium text-slate-900 truncate">{file.name}</p>
+                          {file.isLocked && (
+                            <Lock className="w-3 h-3 text-sky-600 shrink-0" aria-label="Locked" />
+                          )}
+                        </div>
                         <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">
                           {detectLanguage(file.name)} · {formatBytes(file.size)}
                         </p>
@@ -265,9 +273,12 @@ export function FileListView({
               >
                 <Folder className="w-4 h-4 text-sky-600 fill-sky-500/20 shrink-0" aria-hidden="true" />
                 <span className="text-sm font-medium text-slate-900 truncate">{folder.name}</span>
+                {folder.isLocked && (
+                  <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-label="Locked" />
+                )}
               </button>
               <div className="hidden sm:block col-span-3 text-xs text-slate-500">
-                Folder · {formatDate(folder.updatedAt)}
+                {folder.isLocked ? 'Locked Folder' : 'Folder'} · {formatDate(folder.updatedAt)}
               </div>
               <div className="hidden sm:block col-span-2 text-xs text-slate-400 text-right font-mono tabular-nums">
                 —
@@ -323,7 +334,12 @@ export function FileListView({
               >
                 <FileIcon fileName={file.name} mimeType={file.mimeType} className="w-4 h-4 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900 truncate">{file.name}</p>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="text-sm font-medium text-slate-900 truncate">{file.name}</p>
+                    {file.isLocked && (
+                      <Lock className="w-3 h-3 text-sky-600 shrink-0" aria-label="Locked" />
+                    )}
+                  </div>
                   <p className="sm:hidden text-xs text-slate-500 tabular-nums">
                     {detectLanguage(file.name)} · {formatBytes(file.size)}
                   </p>
