@@ -1,0 +1,8 @@
+{
+  "name": "Group 10 IT111 Site",
+  "description": "Group 10 IT111 Project site with entry page and activity upload dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "Folder": {
+      "title": "Folder",
+      "description": "A user-created subfolder inside IT111 or IT112.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the folder.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "course": {
+          "type": "string",
+          "description": "Course folder category.",
+          "enum": ["IT111", "IT112"]
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Parent folder identifier (root-it111, root-it112, or folder ID).",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "deviceSystem": {
+          "type": "string",
+          "description": "Recognized OS/device system where folder was created.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["name", "course", "parentId", "deviceSystem", "createdAt", "updatedAt"]
+    },
+    "FileRecord": {
+      "title": "FileRecord",
+      "description": "Metadata for an uploaded file saved in IT111 or IT112.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Original filename.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "course": {
+          "type": "string",
+          "description": "Course folder category.",
+          "enum": ["IT111", "IT112"]
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Folder identifier containing this file.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Detected MIME type of the file.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "size": {
+          "type": "integer",
+          "description": "File size in bytes."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Total number of base64 chunks stored in subcollection."
+        },
+        "deviceSystem": {
+          "type": "string",
+          "description": "Recognized phone/desktop OS where file was uploaded.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Upload timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modified timestamp."
+        }
+      },
+      "required": ["name", "course", "folderId", "mimeType", "size", "chunkCount", "deviceSystem", "createdAt", "updatedAt"]
+    },
+    "FileChunk": {
+      "title": "FileChunk",
+      "description": "Chunked base64 payload for a saved file.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Zero-based chunk index."
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64 substring chunk.",
+          "minLength": 1,
+          "maxLength": 550000
+        }
+      },
+      "required": ["index", "data"]
+    }
+  },
+  "firestore": {
+    "/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Organized subfolders belonging to IT111 or IT112."
+    },
+    "/files/{fileId}": {
+      "schema": { "$ref": "#/entities/FileRecord" },
+      "description": "Metadata for uploaded files stored in IT111 or IT112."
+    },
+    "/files/{fileId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/FileChunk" },
+      "description": "Binary content chunks (base64) for each uploaded file."
+    }
+  }
+}

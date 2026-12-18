@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCourse(course) {
+      return course in ['IT111', 'IT112'];
+    }
+
+    function isValidFolder(data) {
+      return data.keys().hasAll(['name', 'course', 'parentId', 'deviceSystem', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'course', 'parentId', 'deviceSystem', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.course is string && isValidCourse(data.course)
+        && data.parentId is string && data.parentId.size() >= 1 && data.parentId.size() <= 128
+        && data.deviceSystem is string && data.deviceSystem.size() >= 1 && data.deviceSystem.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFile(data) {
+      return data.keys().hasAll(['name', 'course', 'folderId', 'mimeType', 'size', 'chunkCount', 'deviceSystem', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'course', 'folderId', 'mimeType', 'size', 'chunkCount', 'deviceSystem', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.course is string && isValidCourse(data.course)
+        && data.folderId is string && data.folderId.size() >= 1 && data.folderId.size() <= 128
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.size is int && data.size >= 0 && data.size <= 10485760
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 25
+        && data.deviceSystem is string && data.deviceSystem.size() >= 1 && data.deviceSystem.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChunk(data) {
+      return data.keys().hasAll(['index', 'data'])
+        && data.keys().hasOnly(['index', 'data'])
+        && data.index is int && data.index >= 0 && data.index < 25
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 550000;
+    }
+
+    // Connection check document (read-only single doc)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Organized folders inside IT111 / IT112 (no login required, schema-validated)
+    match /folders/{folderId} {
+      allow get: if isValidId(folderId);
+      allow list: if resource.data.course in ['IT111', 'IT112'];
+      allow create: if isValidId(folderId)
+        && isValidFolder(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(folderId)
+        && isValidFolder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().course == existing().course
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentId', 'updatedAt']);
+      allow delete: if isValidId(folderId);
+    }
+
+    // Uploaded files metadata (no login required, schema-validated)
+    match /files/{fileId} {
+      allow get: if isValidId(fileId);
+      allow list: if resource.data.course in ['IT111', 'IT112'];
+      allow create: if isValidId(fileId)
+        && isValidFile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(fileId)
+        && isValidFile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().size == existing().size
+        && incoming().chunkCount == existing().chunkCount
+        && incoming().mimeType == existing().mimeType
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'folderId', 'course', 'updatedAt']);
+      allow delete: if isValidId(fileId);
+
+      // Chunked file payload subcollection (bound to parent file doc)
+      match /chunks/{chunkId} {
+        allow get: if isValidId(fileId) && isValidId(chunkId)
+          && exists(/databases/$(database)/documents/files/$(fileId));
+        allow list: if isValidId(fileId)
+          && exists(/databases/$(database)/documents/files/$(fileId))
+          && resource.data.index >= 0;
+        allow create: if isValidId(fileId) && isValidId(chunkId)
+          && isValidChunk(incoming())
+          && (exists(/databases/$(database)/documents/files/$(fileId))
+              || existsAfter(/databases/$(database)/documents/files/$(fileId)));
+        allow delete: if isValidId(fileId) && isValidId(chunkId);
+      }
+    }
+  }
+}
